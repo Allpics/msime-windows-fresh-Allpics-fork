@@ -688,6 +688,18 @@ enabled = false # 候选右键菜单增加「查词典」
 lookup_candidate_ctrl_shift_enter = false # Ctrl+Shift+Enter 查询高亮候选；需先开启 enabled
 lookup_preedit_ctrl_alt_enter = false # Ctrl+Alt+Enter 查询当前预编辑；需先开启 enabled
 english_popup = true # 英文候选模式下把 DR Dict 弹窗停靠在候选窗旁，显示高亮候选的词典释义（DR Dict 没在运行时不显示）；需先开启 enabled
+
+#
+# Auto Type
+# 模拟输入（按键注入）：按全局热键把预置文本逐字符键入当前窗口
+#
+[autotype]
+enabled = false # 总开关。默认关闭时不注册任何热键，也不抢占任何按键
+hotkey = "" # 触发组合，留空表示不触发。格式 修饰键+主键，例如 ctrl+shift+alt+v
+text = "" # 要自动键入的预置文本。支持多行；文本里写 \n 表示换行
+send_enter = true # 文本里的换行是否发送真实 Enter 键
+char_delay_ms = 30 # 每个字符之间的间隔（毫秒），0 表示全速。正在键入时再按一次热键可中断
+
 #
 # AI Assistant
 # AI 辅助

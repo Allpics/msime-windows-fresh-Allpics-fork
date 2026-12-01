@@ -185,6 +185,12 @@ double g_assoc_sentence_collocation_penalty = -14.0;
 double g_assoc_sentence_collocation_non_penalty = -6.0;
 double g_assoc_sentence_collocation_weak_penalty = -100.0;
 double g_assoc_sentence_collocation_rear_penalty = -18.0;
+// 模拟输入（[autotype] 段）的默认值：功能关闭、热键未配置，因此默认不会抢占任何按键。
+bool g_autotype_enabled = false;
+bool g_autotype_send_enter = true;
+int g_autotype_char_delay_ms = 30;
+std::string g_autotype_hotkey;
+std::string g_autotype_text;
 // 候选窗整句候选后的来源标签（〔Trigram〕〔神经K〕等），默认不显示。
 bool g_assoc_sentence_source_badge = false;
 bool g_emoji_mixed_input_enabled = false;
@@ -1245,6 +1251,7 @@ bool LoadImeConfig()
             std::lock_guard<std::mutex> sync_lock(g_sync_mutex);
             g_sync = std::move(sync);
         }
+        LoadAutoTypeConfig(tbl);
         RememberConfigWriteTime();
         return true;
     }

@@ -725,6 +725,18 @@ bool GetConfiguredPagingTabEnabled();
 bool SetConfiguredPagingTabEnabled(bool enabled);
 bool GetConfiguredPagingPageUpDownEnabled();
 bool SetConfiguredPagingPageUpDownEnabled(bool enabled);
+// 模拟输入（[autotype] 段）：按全局热键把预置文本逐字符键入当前窗口。
+// 热键为空表示不触发；空文本时不吞按键。写入走与其它配置段相同的落盘流程。
+bool GetConfiguredAutoTypeEnabled();
+bool SetConfiguredAutoTypeEnabled(bool enabled);
+const std::string &GetConfiguredAutoTypeHotkey();
+bool SetConfiguredAutoTypeHotkey(const std::string &hotkey);
+const std::string &GetConfiguredAutoTypeText();
+bool SetConfiguredAutoTypeText(const std::string &text);
+bool GetConfiguredAutoTypeSendEnter();
+bool SetConfiguredAutoTypeSendEnter(bool enabled);
+int GetConfiguredAutoTypeCharDelayMs();
+bool SetConfiguredAutoTypeCharDelayMs(int milliseconds);
 // Mouse wheel over the candidate window. Default off: the wheel only reaches a
 // never-focused NOACTIVATE host when Windows' "scroll inactive windows when I
 // hover over them" is enabled, so this cannot be promised unconditionally.

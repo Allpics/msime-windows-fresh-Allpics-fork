@@ -1,4 +1,5 @@
 #include "global/globals.h"
+#include "autotype/auto_typer.h"
 #include "config/ime_config.h"
 #include "ipc/ipc.h"
 #include "ime_windows.h"
@@ -420,6 +421,11 @@ int CreateCandidateWindow(HINSTANCE hInstance)
     (void)0;
 #endif
 
+    // 配置是在本函数之前加载的（main.cpp 里 InitImeConfig 早于 CreateCandidateWindow），
+    // 而 AutoType::Reload() 发布快照依赖这里装好的钩子，所以补发一次；否则启动时读到的
+    // 那份配置永远进不了快照，热键会静默失效。
+    AutoType::Reload();
+
     // The hook lives for the whole process; nothing ever unhooks it, so the handle is not kept.
     SetWinEventHook(                 //
         EVENT_SYSTEM_FOREGROUND,     //
@@ -437,7 +443,6 @@ int CreateCandidateWindow(HINSTANCE hInstance)
     {
         SetTimer(::global_hwnd_ftb, TIMER_ID_FTB_FOREGROUND_POLL, kFloatingToolbarForegroundPollMs, nullptr);
     }
-
     MSG msg;
     while (GetMessage(&msg, NULL, 0, 0))
     {

@@ -1,4 +1,5 @@
 #include "ipc/event_listener.h"
+#include "autotype/auto_typer.h"
 #include "log/candidate_diag_log.h"
 #include "log/fanylog.h"
 #include "window/ime_windows.h"
@@ -269,6 +270,8 @@ int CALLBACK WinMain(_In_ HINSTANCE hInstance, _In_ HINSTANCE /*hPrevInstance*/,
     CloudIme::Stop();
     ClipboardMonitor::Stop();
     VoiceInput::Shutdown();
+    // 模拟输入：中止进行中的键入并等工作线程结束，避免退出时还在往别的窗口发按键。
+    AutoType::Shutdown();
 
     pipe_running = false;
     pipe_queueCv.notify_one();

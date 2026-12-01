@@ -1194,6 +1194,42 @@ VisualPtr BuildShortcutPage(PageContext &context)
         page.AddRaw(std::make_shared<FlatSection>(column), 18.0f);
     }
 
+    // 模拟输入（[autotype]）：全局热键触发的按键注入。默认关闭，热键留空时不触发。
+    {
+        auto column = std::make_shared<Column>(0.0f);
+        column->Add(Heading(L"模拟输入", L"按热键把预置文本逐字符键入当前窗口，走系统按键注入而不是剪贴板；"
+                                         L"正在键入时再按一次热键可中断"));
+        column->Add(Options({BindCheck(context, L"启用模拟输入", "autotype.enabled")}));
+
+        auto hotkey = BindText(context, "autotype.hotkey", [] {
+            TextField::Options options;
+            options.placeholder = L"例如 ctrl+shift+alt+v；留空表示不触发";
+            options.monospace = true;
+            return options;
+        }());
+        column->Add(RuledRow(RowLabel(L"触发热键"), hotkey, true, false));
+
+        auto textField = BindText(context, "autotype.text", [] {
+            TextField::Options options;
+            options.multiline = true;
+            options.height = 132.0f;
+            options.fontSize = 13.0f;
+            options.monospace = true;
+            options.placeholder = L"要自动键入的文本，可以写多行";
+            return options;
+        }());
+        auto textRow = std::make_shared<Column>(6.0f);
+        textRow->Add(RowLabel(L"预置文本", TextRole::Muted));
+        textRow->Add(textField);
+        textRow->SetMargin({0.0f, 12.0f, 0.0f, 0.0f});
+        column->Add(textRow);
+
+        auto delay = BindStepper(context, "autotype.char_delay_ms", 0, 5000, 5);
+        column->Add(RuledRow(RowLabel(L"每个字符之间的间隔（毫秒）"), delay, true, true));
+        column->Add(Options({BindCheck(context, L"换行发送真实 Enter", "autotype.send_enter")}));
+        page.AddRaw(std::make_shared<FlatSection>(column), 18.0f);
+    }
+
     VisualPtr content = page.Build();
     // .shortcut-settings { padding-bottom: 24px }
     content->SetPadding({12.0f, 14.0f, 12.0f, 24.0f});

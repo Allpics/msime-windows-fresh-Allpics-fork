@@ -223,6 +223,12 @@ extern double g_assoc_sentence_collocation_penalty;
 extern double g_assoc_sentence_collocation_non_penalty;
 extern double g_assoc_sentence_collocation_weak_penalty;
 extern double g_assoc_sentence_collocation_rear_penalty;
+// 模拟输入（[autotype] 段）：全局热键触发的按键注入。默认关闭、热键为空即不生效。
+extern bool g_autotype_enabled;
+extern bool g_autotype_send_enter;
+extern int g_autotype_char_delay_ms;
+extern std::string g_autotype_hotkey;
+extern std::string g_autotype_text;
 extern bool g_emoji_mixed_input_enabled;
 extern bool g_kaomoji_mixed_input_enabled;
 extern bool g_symbol_mixed_input_enabled;
@@ -334,6 +340,10 @@ void PublishTranslationConfig();
 void RememberConfigWriteTime();
 // 记下 ai_providers.json 当前的修改时间。本进程自己保存注册表后调用，免得把自己的写入当成外部变更重载。
 void RememberProviderStoreWriteTime();
+
+// ime_config_autotype.cpp
+// 读完配置后由 LoadImeConfig 调用一次；段不存在时落到"关闭 + 热键未配置"。
+void LoadAutoTypeConfig(const toml::table &tbl);
 
 // ime_config_toml.cpp
 std::string EscapeTomlBasicString(const std::string &value);

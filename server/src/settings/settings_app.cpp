@@ -637,6 +637,12 @@ std::wstring BuildConfigMessage(bool refresh_skin_catalog)
             {"candidate_skin_catalog_scanned", g_candidate_skin_catalog.has_value()},
             {"candidate_skin_catalog_revision", g_candidate_skin_catalog_revision},
             {"candidate_skin_directory", skins_root.u8string()}}},
+          {"autotype",
+           {{"enabled", GetConfiguredAutoTypeEnabled()},
+            {"hotkey", GetConfiguredAutoTypeHotkey()},
+            {"text", GetConfiguredAutoTypeText()},
+            {"send_enter", GetConfiguredAutoTypeSendEnter()},
+            {"char_delay_ms", GetConfiguredAutoTypeCharDelayMs()}}},
           {"voice_input",
            {{"enabled", voice.enabled},
             {"hotkey_ralt", voice.hotkey_ralt},
@@ -1117,6 +1123,16 @@ bool ApplyConfigUpdate(const json::object &data)
         return SetConfiguredCandidateArrowNavigationEnabled(json::value_to<bool>(data.at("value")));
     if (path == "general.candidate_horizontal_arrow_navigation")
         return SetConfiguredCandidateHorizontalArrowNavigationEnabled(json::value_to<bool>(data.at("value")));
+    if (path == "autotype.enabled")
+        return SetConfiguredAutoTypeEnabled(json::value_to<bool>(data.at("value")));
+    if (path == "autotype.hotkey")
+        return SetConfiguredAutoTypeHotkey(json::value_to<std::string>(data.at("value")));
+    if (path == "autotype.text")
+        return SetConfiguredAutoTypeText(json::value_to<std::string>(data.at("value")));
+    if (path == "autotype.send_enter")
+        return SetConfiguredAutoTypeSendEnter(json::value_to<bool>(data.at("value")));
+    if (path == "autotype.char_delay_ms")
+        return SetConfiguredAutoTypeCharDelayMs(json::value_to<int>(data.at("value")));
     if (path == "keybindings.switch_language_shift")
         return SetConfiguredSwitchLanguageShiftEnabled(json::value_to<bool>(data.at("value")));
     if (path == "keybindings.switch_language_ctrl")

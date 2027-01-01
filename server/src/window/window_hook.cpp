@@ -65,10 +65,15 @@ void RestartServerProcess()
 
 LRESULT CALLBACK LowLevelKeyboardProc(int nCode, WPARAM wParam, LPARAM lParam)
 {
-    if (nCode == HC_ACTION && (wParam == WM_KEYUP || wParam == WM_SYSKEYUP) &&
-        reinterpret_cast<KBDLLHOOKSTRUCT *>(lParam)->vkCode == VK_CAPITAL)
+    if (nCode == HC_ACTION && (wParam == WM_KEYUP || wParam == WM_SYSKEYUP))
     {
-        g_caps_key_held = false;
+        const unsigned int up_vk = reinterpret_cast<KBDLLHOOKSTRUCT *>(lParam)->vkCode;
+        if (up_vk == VK_CAPITAL)
+        {
+            g_caps_key_held = false;
+        }
+        // 模拟输入要知道热键主键是什么时候抬起的，才能把按住时的自动重复与新一轮按下区分开。
+        AutoType::HandleHotkeyKeyUp(up_vk);
     }
 
     // When Alt is held, Windows normally reports the following non-system key

@@ -30,7 +30,7 @@ GPL-3.0 不提供任何担保（见 `LICENSE` 第 15、16 条）。本仓库的�
 |---|---|
 | 基线提交 | `27a8e938`（上游 `develop`，2026-12-01，`fix(server): 皮肤页评审后续：焦点框、预览提示与内容键 (#1646)`） |
 | 上游版本 | `v0.14.1`（2026-11-17 发布）之后的最新 `develop` |
-| 修改日期 | **2026-12-02** |
+| 修改日期 | **2027-01-02** |
 | 修改者 | 本仓库维护者（Allpics） |
 | 分发许可 | GPL-3.0（与上游一致） |
 
@@ -77,6 +77,9 @@ docs/autotype-test-preview.png
    把预置文本逐字符键入当前窗口。配置存在 `config.toml` 的 `[autotype]` 段，设置入口在
    原生「快捷键」页新增的「模拟输入」区块（`native_page_shortcut.cpp`）。
    **不修改 TSF DLL，不修改 IPC 契约，不使用剪贴板。**
+   注入开始前先等触发用的修饰键（Ctrl/Alt 等）全部抬起，否则首批字符会被前台当作
+   `Ctrl+Alt+字符` 组合键吞掉；按住热键时 Windows 的自动重复按下只吞掉、不算新一次触发或中断
+   （`window_hook.cpp` 在按键抬起时通知 `AutoType`）。
 
 2. **修复本地构建障碍**
    `server/scripts/lcompile-release.ps1` 原先无条件注入 `uiAccess="true"` 清单。该清单只在二进制

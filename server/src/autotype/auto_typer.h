@@ -13,8 +13,12 @@ namespace AutoType
 {
 // 若当前按键恰好是本功能的热键，返回 true，调用方应当吃掉这次按键（不再传给前台应用）。
 // 已经在键入时，同样的热键表示中断：置位中止标志并返回 true。
+// 按住热键时 Windows 自动重复的按下事件不算一次新的按键：只吃掉，不重新触发也不中断。
 // 关闭或未配置热键时恒返回 false，不会影响任何按键。
 bool HandleHotkey(unsigned int vk_code);
+
+// 热键主键抬起时调用（传给 HandleHotkey 的同一 vk）。仅用于区分首次按下与按住时的自动重复。
+void HandleHotkeyKeyUp(unsigned int vk_code);
 
 // 键入是否正在进行。供别处判断本功能是否占着注入通道。
 bool IsTyping();

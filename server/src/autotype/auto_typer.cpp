@@ -47,6 +47,12 @@ AutoTypeConfig g_config;
 std::atomic<bool> g_typing{false};
 std::atomic<bool> g_abort{false};
 
+// 热键主键当前是否按着。只在钩子线程读写（HandleHotkey / HandleHotkeyKeyUp），不需要原子。
+// 低级键盘钩子的事件里没有"自动重复"标志，按住不放时主键的按下事件会一次又一次地送到
+// HandleHotkey，只能这样记住上一次真正的按下，直到看见对应的抬起。
+bool g_hotkey_down = false;
+unsigned int g_hotkey_down_vk = 0;
+
 std::mutex g_worker_mutex;
 std::thread g_worker;
 
@@ -260,8 +266,43 @@ void SleepInterruptible(int milliseconds)
     }
 }
 
+// 触发热键的 Ctrl / Alt 等修饰键自身是放行给前台应用的，按完热键后要过一小会儿才抬起。
+// 在这段时间里注入的 KEYEVENTF_UNICODE 字符会被前台当作 Ctrl+Alt+字符 的组合键吃掉
+// （实测前几个字符就是这么丢的），所以注入开始前先等它们全部抬起。
+// 返回 false 表示等待期间收到中断；超时后照常发送，不把用户一直按着修饰键当成故障。
+bool WaitForModifiersReleased(int timeout_ms)
+{
+    const auto any_modifier_down = []() {
+        static const int kModifierKeys[] = {VK_LCONTROL, VK_RCONTROL, VK_LSHIFT, VK_RSHIFT,
+                                            VK_LMENU,    VK_RMENU,    VK_LWIN,   VK_RWIN};
+        for (const int vk : kModifierKeys)
+        {
+            if ((::GetAsyncKeyState(vk) & 0x8000) != 0)
+                return true;
+        }
+        return false;
+    };
+
+    int waited_ms = 0;
+    while (any_modifier_down())
+    {
+        if (g_abort.load(std::memory_order_relaxed))
+            return false;
+        if (waited_ms >= timeout_ms)
+            return true;
+        ::Sleep(5);
+        waited_ms += 5;
+    }
+    return true;
+}
+
 bool SendText(const std::wstring &text, bool send_enter, int char_delay_ms)
 {
+    if (!WaitForModifiersReleased(1000))
+    {
+        return false;
+    }
+
     for (size_t index = 0; index < text.size(); ++index)
     {
         if (g_abort.load(std::memory_order_relaxed))
@@ -380,15 +421,6 @@ bool AutoType::HandleHotkey(unsigned int vk_code)
         return false;
     }
 
-    // 已经在键入：同一个热键表示中断。耗时的注入在工作线程里，钩子线程只做置位，不会被拖住。
-    if (g_typing.load(std::memory_order_relaxed))
-    {
-        g_abort.store(true, std::memory_order_relaxed);
-        return true;
-    }
-
-    JoinWorkerIfFinished();
-
     if (config.text.empty())
     {
         // 热键配好了但还没写文本：不吞按键，让它照常送到前台程序。
@@ -396,8 +428,38 @@ bool AutoType::HandleHotkey(unsigned int vk_code)
         return false;
     }
 
+    // 按住热键不放时，Windows 会不断补发主键的按下事件，而钩子事件里没有"自动重复"标志。
+    // 这些重复既不是新一轮触发，也不能当成中断——否则按下热键的瞬间就会把刚开始的
+    // 键入掐掉。只有看见过抬起（HandleHotkeyKeyUp）之后的下一次按下才算新的一次。
+    if (g_hotkey_down && g_hotkey_down_vk == vk_code)
+    {
+        return true;
+    }
+    g_hotkey_down = true;
+    g_hotkey_down_vk = vk_code;
+
+    // 已经在键入：新的一次热键表示中断。耗时的注入在工作线程里，钩子线程只做置位。
+    if (g_typing.load(std::memory_order_relaxed))
+    {
+        g_abort.store(true, std::memory_order_relaxed);
+        return true;
+    }
+
+    JoinWorkerIfFinished();
     StartTyping(config);
     return true;
+}
+
+void AutoType::HandleHotkeyKeyUp(unsigned int vk_code)
+{
+    if (!ActiveInThisProcess())
+    {
+        return;
+    }
+    if (g_hotkey_down && g_hotkey_down_vk == vk_code)
+    {
+        g_hotkey_down = false;
+    }
 }
 
 void AutoType::Shutdown()
